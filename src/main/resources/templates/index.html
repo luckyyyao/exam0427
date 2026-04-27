@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高校选课管理系统</title>
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --panel: #ffffff;
+            --line: #d8e1ee;
+            --primary: #1f4d8f;
+            --primary-soft: #e9f1fb;
+            --text: #1b2b40;
+            --muted: #61758a;
+            --danger: #b42318;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: var(--text);
+            background:
+                    radial-gradient(circle at top right, #d8e8ff 0, transparent 30%),
+                    linear-gradient(180deg, #eef4fb 0%, #f7f9fc 100%);
+        }
+
+        .page {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 32px 20px 48px;
+        }
+
+        .header {
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            margin: 0 0 8px;
+            font-size: 30px;
+            color: #163761;
+        }
+
+        .header p {
+            margin: 0;
+            color: var(--muted);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid rgba(216, 225, 238, 0.9);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 12px 30px rgba(22, 55, 97, 0.08);
+        }
+
+        .card h2 {
+            margin: 0 0 14px;
+            font-size: 20px;
+        }
+
+        .tip {
+            margin: 0 0 12px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        textarea,
+        input,
+        select,
+        button {
+            font: inherit;
+        }
+
+        textarea,
+        input,
+        select {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 12px 14px;
+            background: #fff;
+        }
+
+        textarea {
+            min-height: 280px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        .actions,
+        .search-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .search-row {
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: 0;
+            border-radius: 12px;
+            padding: 12px 18px;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 16px rgba(31, 77, 143, 0.18);
+        }
+
+        .primary-btn {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .secondary-btn {
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .toolbar small {
+            color: var(--muted);
+        }
+
+        .status {
+            min-height: 24px;
+            margin-bottom: 12px;
+            color: var(--muted);
+        }
+
+        .status.error {
+            color: var(--danger);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 12px 10px;
+            border-bottom: 1px solid #edf1f7;
+            font-size: 14px;
+        }
+
+        th {
+            color: var(--muted);
+            background: #fbfcfe;
+        }
+
+        tbody tr:hover {
+            background: #fafcff;
+        }
+
+        .empty {
+            padding: 24px 0;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            font-size: 12px;
+        }
+
+        @media (max-width: 960px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .actions,
+            .search-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="header">
+        <h1>高校选课管理系统</h1>
+        <p>支持 CSV 批量导入、去重、自动分类、关键词检索与结果展示。</p>
+    </div>
+
+    <div class="grid">
+        <section class="card">
+            <h2>CSV 批量导入</h2>
+            <p class="tip">格式：`studentId,courseId,courseName,courseType`。`courseType` 可留空，系统会按课程名称自动识别。</p>
+            <textarea id="csvText" placeholder="S000001,C000001,Java程序设计,专业课&#10;S000002,C000003,计算机网络,公共课&#10;S000003,C000005,艺术鉴赏,选修课"></textarea>
+            <div class="actions">
+                <button class="primary-btn" id="importBtn">导入</button>
+                <button class="secondary-btn" id="sampleBtn">填充示例</button>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="toolbar">
+                <div>
+                    <h2>选课数据</h2>
+                    <small id="recordCount">共 0 条记录</small>
+                </div>
+                <span class="badge">按学生ID / 课程ID排序</span>
+            </div>
+
+            <div class="search-row">
+                <select id="searchType">
+                    <option value="studentId">学生ID</option>
+                    <option value="courseId">课程ID</option>
+                    <option value="courseName">课程名称</option>
+                    <option value="courseType">课程类型</option>
+                </select>
+                <input id="searchKeyword" type="text" placeholder="输入关键词">
+                <button class="primary-btn" id="searchBtn">检索</button>
+                <button class="secondary-btn" id="resetBtn">重置</button>
+            </div>
+
+            <div id="status" class="status"></div>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>学生ID</th>
+                        <th>课程ID</th>
+                        <th>课程名称</th>
+                        <th>课程类型</th>
+                        <th>选课时间</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script>
+    const sampleCsv = [
+        "S000010,C000010,算法设计,",
+        "S000011,C000011,大学英语,公共课",
+        "S000012,C000012,艺术导论,"
+    ].join("\n");
+
+    const csvText = document.getElementById("csvText");
+    const tableBody = document.getElementById("tableBody");
+    const statusEl = document.getElementById("status");
+    const recordCountEl = document.getElementById("recordCount");
+    const searchType = document.getElementById("searchType");
+    const searchKeyword = document.getElementById("searchKeyword");
+
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+        csvText.value = sampleCsv;
+    });
+
+    document.getElementById("importBtn").addEventListener("click", async () => {
+        await importCsv();
+    });
+
+    document.getElementById("searchBtn").addEventListener("click", async () => {
+        await searchEnrollments();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", async () => {
+        searchKeyword.value = "";
+        await loadEnrollments();
+    });
+
+    async function loadEnrollments() {
+        setStatus("正在加载数据...", false);
+        try {
+            const response = await fetch("/api/enrollments");
+            const data = await response.json();
+            renderTable(data);
+            setStatus("数据加载完成。", false);
+        } catch (error) {
+            setStatus("加载失败，请检查后端服务。", true);
+        }
+    }
+
+    async function importCsv() {
+        setStatus("正在导入 CSV 数据...", false);
+        try {
+            const response = await fetch("/api/enrollments/import", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    csvText: csvText.value
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || "导入失败");
+            }
+
+            const data = await response.json();
+            renderTable(data);
+            setStatus("导入完成，已刷新结果列表。", false);
+        } catch (error) {
+            setStatus(error.message || "导入失败", true);
+        }
+    }
+
+    async function searchEnrollments() {
+        const keyword = searchKeyword.value.trim();
+        if (!keyword) {
+            await loadEnrollments();
+            return;
+        }
+
+        setStatus("正在检索...", false);
+        try {
+            const params = new URLSearchParams({
+                type: searchType.value,
+                keyword
+            });
+            const response = await fetch(`/api/enrollments/search?${params.toString()}`);
+            const data = await response.json();
+            renderTable(data);
+            setStatus(data.length === 0 ? "无匹配选课记录" : "检索完成。", false);
+        } catch (error) {
+            setStatus("检索失败，请稍后重试。", true);
+        }
+    }
+
+    function renderTable(data) {
+        recordCountEl.textContent = `共 ${data.length} 条记录`;
+
+        if (!data || data.length === 0) {
+            tableBody.innerHTML = '<tr><td class="empty" colspan="5">无匹配选课记录</td></tr>';
+            return;
+        }
+
+        tableBody.innerHTML = data.map(item => `
+            <tr>
+                <td>${escapeHtml(item.studentId)}</td>
+                <td>${escapeHtml(item.courseId)}</td>
+                <td>${escapeHtml(item.courseName)}</td>
+                <td>${escapeHtml(item.courseType)}</td>
+                <td>${escapeHtml(formatDateTime(item.enrollTime))}</td>
+            </tr>
+        `).join("");
+    }
+
+    function formatDateTime(value) {
+        if (!value) {
+            return "";
+        }
+        return value.replace("T", " ");
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "")
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll("\"", "&quot;")
+            .replaceAll("'", "&#39;");
+    }
+
+    function setStatus(message, isError) {
+        statusEl.textContent = message;
+        statusEl.className = isError ? "status error" : "status";
+    }
+
+    loadEnrollments();
+</script>
+</body>
+</html>
